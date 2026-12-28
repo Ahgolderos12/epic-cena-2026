@@ -27,9 +27,7 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .btn { display: block; width: 100%; padding: .9rem 1.2rem; border: 0; border-radius: 12px; background: var(--noche); color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
-.btn:active { transform: translateY(1px); }
 .btn.claro { background: var(--claro); color: var(--tinta); margin-top: .7rem; }
-.busy .btn { opacity: .6; }
 .link { background: none; border: 0; padding: .6rem 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 
 /* Entrada */
@@ -60,7 +58,7 @@ button { cursor: pointer; }
 .franja .curso { margin: 0 0 .2rem; font-weight: 800; }
 nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--noche); padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); z-index: 5; }
 nav a { flex: 1; max-width: 8rem; position: relative; padding: .8rem .1rem; border-radius: 10px; color: #E6D9EB; text-align: center; font-size: .92rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-nav a.on { background: #FFC53D; color: var(--noche); font-weight: 800; }
+nav a.on { color: var(--noche); font-weight: 800; }
 nav em { position: absolute; top: .15rem; right: .3rem; min-width: 1.25rem; border-radius: 1rem; background: var(--rojo); color: #fff; font: 800 .75rem/1.25rem var(--texto); }
 #toast { position: fixed; left: 50%; bottom: calc(5.4rem + env(safe-area-inset-bottom)); translate: -50% 1rem; width: max-content; max-width: calc(100vw - 2rem); padding: .75rem 1.1rem; border-radius: 12px; background: #0A7A54; color: #fff; font-weight: 600; opacity: 0; pointer-events: none; transition: .2s; z-index: 60; }
 #toast.on { opacity: 1; translate: -50% 0; }
@@ -123,10 +121,9 @@ section fieldset + fieldset { margin-top: 1.2rem; }
 label:has(> input[type=radio]) { position: relative; cursor: pointer; }
 label > input[type=radio] { position: absolute; opacity: 0; inset: 0; }
 label > input[type=radio]:focus-visible + span { outline: 3px solid #7A3CF0; outline-offset: 2px; }
-.escala, .notas { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
-.escala span, .notas span { display: grid; place-items: center; height: 3rem; border-radius: 10px; background: #fff; border: 1.5px solid #B7A5BF; font-weight: 800; }
-.notas span { height: 3.6rem; font-size: 1.4rem; }
-.escala :checked + span, .notas :checked + span, .veredictos :checked + span { background: var(--c); color: var(--sobre); border-color: var(--c); }
+.escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+.escala span { display: grid; place-items: center; height: 3rem; border-radius: 10px; background: #fff; border: 1.5px solid #B7A5BF; font-weight: 800; }
+.escala :checked + span, .veredictos :checked + span { background: var(--c); color: var(--sobre); border-color: var(--c); }
 .pista { margin-top: .4rem; color: var(--suave); font-size: .95rem; }
 .guardar { position: sticky; bottom: calc(4.4rem + env(safe-area-inset-bottom)); margin-top: 1.6rem; }
 .veredictos { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
@@ -231,5 +228,56 @@ label > input[type=radio]:focus-visible + span { outline: 3px solid #7A3CF0; out
 #gala .mandos button { border: 0; border-radius: 8px; padding: .5rem .8rem; background: rgb(27 8 35 / .85); color: #fff; font-size: .95rem; font-weight: 600; }
 #gala:not(.activo) { cursor: none; }
 #gala canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ───────────── Estrellas ───────────── */
+.capa { display: grid; grid-template-columns: repeat(5, 1fr); }
+.capa svg { display: block; width: 100%; overflow: visible; fill: #DCCFE2; stroke: #DCCFE2; stroke-width: 1.6; stroke-linejoin: round; }
+.llena { position: absolute; inset: 0; }
+.llena svg { fill: #FFB81C; stroke: #E89A00; }
+.tunota { margin-top: 1.6rem; text-align: center; }
+.tunota > p:first-child { font-weight: 600; text-align: left; }
+.estrellas { position: relative; max-width: 24rem; margin: .5rem auto 0; padding: .5rem 0; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; border-radius: 12px; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1); }
+.estrellas .llena { inset: .5rem 0; }
+.estrellas svg { padding: 0 6%; pointer-events: none; }
+.estrellas.tocando { scale: 1.05; }
+.lectura { min-height: 3.4rem; font-size: 1.1rem; }
+.lectura b { font: 400 1.7rem/1.2 var(--display); }
+.lectura small { display: block; color: var(--suave); font-size: .98rem; }
+.estrellitas { position: relative; display: inline-block; width: 5.6rem; vertical-align: -.15em; }
+.fila .estrellitas { display: block; width: 7rem; padding: .35rem .5rem; box-sizing: content-box; border-radius: 9px; background: #fff; }
+.fila .estrellitas .llena { inset: .35rem .5rem; }
+
+/* ───────────── Botones con cuerpo: se hunden al pulsar y rebotan al soltar ───────────── */
+.btn, .quien button, .escala span, .veredictos span, .publico span, .fila, .subir, .envoltorio, .cora, nav a, .abrir { -webkit-tap-highlight-color: transparent; transition: transform .28s cubic-bezier(.3, 1.7, .5, 1), box-shadow .28s cubic-bezier(.3, 1.7, .5, 1), background-color .18s, border-color .18s, color .18s; }
+.btn { --canto: #0F0316; box-shadow: 0 5px 0 var(--canto); position: relative; }
+.btn.claro { --canto: #C9B7D1; }
+.quien button, .fila, #pin .btn { --canto: color-mix(in srgb, var(--c) 68%, #000); box-shadow: 0 5px 0 var(--canto); }
+.quien.t-postre button, .t-postre.fila, #pin.t-postre .btn { --canto: #C98B00; }
+.escala span, .veredictos span { box-shadow: 0 4px 0 #CDBED4; }
+.publico span { box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 35%, var(--claro)); }
+.btn:active, .quien button:active, .fila:active { transform: translateY(5px); box-shadow: 0 0 0 var(--canto); transition-duration: .05s; }
+.escala label:active span, .veredictos label:active span, .publico label:active span { transform: translateY(4px); box-shadow: 0 0 0 transparent; transition-duration: .05s; }
+.escala :checked + span, .veredictos :checked + span, .publico :checked + span { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 68%, #000); }
+.veredictos i { width: max-content; transition: scale .3s cubic-bezier(.3, 1.9, .5, 1), rotate .3s; transform-origin: 50% 70%; }
+.veredictos :checked + span i { scale: 1.3; rotate: -8deg; }
+.envoltorio:active, .subir:active, .abrir:active { transform: scale(.97); transition-duration: .08s; }
+.cora:not(:disabled):active { transform: scale(.8); }
+nav a { isolation: isolate; }
+nav a:active { transform: scale(.93); }
+.ficha { position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: #FFC53D; transform-origin: left; }
+nav em { animation: brinca .4s cubic-bezier(.3, 1.8, .5, 1); }
+@media (hover: hover) {
+  .btn:not(:active):hover, .quien button:not(:active):hover, .fila:not(:active):hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--canto); }
+  .envoltorio:not(:active):hover { transform: scale(1.015) rotate(-.4deg); }
+}
+.btn.cargando { color: transparent !important; pointer-events: none; }
+.btn.cargando::after { content: ''; position: absolute; left: 50%; top: 50%; width: 1.3rem; height: 1.3rem; margin: -.65rem; border: 3px solid #fff; border-right-color: transparent; border-radius: 50%; animation: gira .7s linear infinite; }
+#pin.t-postre .btn.cargando::after { border-color: var(--noche); border-right-color: transparent; }
+#gala .btn { --canto: #C98B00; }
+.llega { animation: llega .32s ease-out; }
+.interruptor { transition: background-color .2s; }
+@keyframes brinca { from { scale: 0; } }
+@keyframes gira { to { rotate: 1turn; } }
+@keyframes llega { from { opacity: 0; translate: 0 14px; } }
 
 @media (prefers-reduced-motion: reduce) { *, #gala .entra, #gala .cajon.entra { animation: none !important; transition: none !important; } }
