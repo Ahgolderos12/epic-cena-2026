@@ -44,6 +44,29 @@ const dishName = id => dish(id).name || team(id).name + ' secreto';
 const votable = () => TEAMS.filter(t => t.id !== me().team_id);
 const myVote = id => S.my_votes.find(v => v.team_id === id);
 
+// ───────────── Adornos ─────────────
+// Una bombilla por invitado: se enciende al entrar y, con la votación abierta, al terminar de votar.
+function garland(list, lit) {
+  const bulbs = TEAMS.map((t, i) => list.filter(p => p.team_id === t.id).map((p, j, a) => {
+    const u = (j + 1) / (a.length + 1);
+    return `<i class="t-${t.id} ${lit(p) ? 'luz' : ''}" style="left:${(i + u) * 100 / 3}%;top:${6 + 120 * u * (1 - u)}px;--d:${(i * 3 + j) * .37}s"></i>`;
+  }).join('')).join('');
+  return `<div class="guirnalda" aria-hidden="true"><svg viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 6Q50 66 100 6Q150 66 200 6Q250 66 300 6"/></svg>${bulbs}</div>`;
+}
+const isLit = p => S.status === 'preparando' ? p.has_pin : S.status === 'votacion' ? p.voted >= 2 : true;
+const FORK = '<svg class="cubierto" viewBox="0 0 24 100" aria-hidden="true"><path d="M5 4v24q0 9 7 9t7-9V4M12 4v92"/></svg>';
+const KNIFE = '<svg class="cubierto" viewBox="0 0 24 100" aria-hidden="true"><path class="hoja" d="M9 96V4q11 10 10 30 0 16-10 18"/></svg>';
+const plate = id => { const c = cover(id); return `<span class="mesa">${FORK}<span class="ventana">${c ? photoImg(c) : '<span class="vacio">Aún sin fotos</span>'}</span>${KNIFE}</span>`; };
+const heroPhoto = id => { const c = cover(id); return c ? photoImg(c, 'fondo') : ''; };
+const icon = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONS = {
+  carta: 'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17 21V3c-3 2-3.500 7-3 10h3',
+  editar: 'M7 14v6h10v-6M7 14a4 4 0 1 1 1-7.900 4 4 0 0 1 8 0A4 4 0 1 1 17 14M7 17h10',
+  votar: 'M12 3l2.700 5.600 6.200.9-4.500 4.300 1.100 6.200L12 17.100 6.500 20l1.100-6.200L3.100 9.500l6.200-.9z',
+  premios: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 15v5M8 20h8',
+  jefe: 'M4 17h16M5.500 17a6.500 6.500 0 0 1 13 0M12 10.500V8M10.500 7.500h3M3 20h18'
+};
+
 // ───────────── Borradores: lo escrito no se pierde aunque se cierre la app ─────────────
 const draftKey = k => `epic-borrador-${API.demo ? 'demo-' : ''}${S.me}-${k}`;
 const getDraft = k => { try { return JSON.parse(localStorage.getItem(draftKey(k))) || {}; } catch { return {}; } };
@@ -120,7 +143,7 @@ async function renderLogin() {
 }
 function paintLogin() {
   const p = chosen && roster.find(x => x.id === chosen);
-  app.innerHTML = `<main class="login">
+  app.innerHTML = `${garland(roster, () => true)}<main class="login">
     <h1 class="logo">Epic<br>Cena</h1>
     ${p ? `<form id="pin" class="t-${p.team_id}">
         <h2>Hola, ${esc(p.name)}</h2>
@@ -143,10 +166,11 @@ const meter = (n, labels) => n ? `<span class="meter" aria-hidden="true">${[1, 2
 
 function shell(inner) {
   const r = route().page, pend = S.status === 'votacion' ? votable().filter(t => !myVote(t.id)).length : 0;
-  const tab = (h, label, on, n) => `<a href="#${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on ? '<i class="ficha"></i>' : ''}${label}${n ? `<em>${n}</em>` : ''}</a>`;
+  const tab = (h, label, on, n) => `<a href="#${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on ? '<i class="ficha"></i>' : ''}${icon(ICONS[h])}<span>${label}</span>${n ? `<em>${n}</em>` : ''}</a>`;
   const old = $('nav .ficha'), from = old && old.getBoundingClientRect();
   document.body.className = busy ? 'busy' : '';
   app.innerHTML = `${API.demo ? '<p class="demo">Modo demo: lo que hagas no lo ven los demás</p>' : ''}
+    ${['plato', 'editar'].includes(r) || (r === 'votar' && inner.startsWith('<form')) ? '' : garland(S.players, isLit)}
     <main class="pagina">${inner}</main>
     <nav aria-label="Principal">
       ${tab('carta', 'La carta', r === 'carta' || r === 'plato')}
@@ -173,10 +197,10 @@ const pages = {
     }[S.status];
     return `<header class="cab"><h1>La carta</h1><p>${msg}</p></header>
       <div class="carta">${TEAMS.map(t => {
-        const c = cover(t.id), d = dish(t.id);
+        const d = dish(t.id);
         return `<a class="envoltorio t-${t.id}" href="#plato/${t.id}">
           <span class="curso">${t.name}</span>
-          <span class="ventana">${c ? photoImg(c) : '<span class="vacio">Aún sin fotos</span>'}</span>
+          ${plate(t.id)}
           <strong>${esc(dishName(t.id))}</strong>
           <span class="equipo">${esc(names(members(t.id)))}${t.id === me().team_id ? ' · tu equipo' : ''}</span>
           ${d.description ? `<span class="desc">${esc(d.description)}</span>` : ''}
@@ -190,7 +214,7 @@ const pages = {
     const d = dish(id), mine = me().team_id === id;
     const ing = lines(d.ingredients), rec = lines(d.recipe);
     return `<article class="t-${id}">
-      <header class="cab franja"><p class="curso">${team(id).name}</p><h1>${esc(dishName(id))}</h1><p>${esc(names(members(id)))}</p></header>
+      <header class="cab franja">${heroPhoto(id)}<p class="curso">${team(id).name}</p><h1>${esc(dishName(id))}</h1><p>${esc(names(members(id)))}</p></header>
       ${d.description ? `<p class="entradilla">${esc(d.description)}</p>` : `<p class="entradilla">${mine ? 'Todavía no has contado nada de tu plato.' : 'El equipo aún no ha soltado prenda.'}</p>`}
       ${mine ? '<a class="btn" href="#editar">Editar mi plato</a>' : S.status === 'votacion' ? `<a class="btn" href="#votar/${id}">${myVote(id) ? 'Cambiar mi voto' : 'Votar este plato'}</a>` : ''}
       <section><h2>Fotos</h2><div id="fotos">${photoBlock(id)}</div></section>
@@ -209,7 +233,7 @@ const pages = {
     const id = me().team_id, d = { ...dish(id), ...getDraft('plato') };
     const scale = (name, labels) => `<div class="escala">${labels.map((l, i) => `<label><input type="radio" name="${name}" value="${i + 1}" ${d[name] === i + 1 ? 'checked' : ''}><span>${i + 1}</span></label>`).join('')}</div><p class="pista" id="p-${name}">${d[name] ? labels[d[name] - 1] : 'Del 1 al 5'}</p>`;
     return `<form id="f-plato" class="t-${id}">
-      <header class="cab franja"><p class="curso">${team(id).name}</p><h1>Mi plato</h1><p>Con ${esc(names(members(id).filter(n => n !== me().name)))}. Lo podéis editar los tres.</p></header>
+      <header class="cab franja">${heroPhoto(id)}<p class="curso">${team(id).name}</p><h1>Mi plato</h1><p>Con ${esc(names(members(id).filter(n => n !== me().name)))}. Lo podéis editar los tres.</p></header>
       <section><h2>Fotos</h2><div id="fotos">${photoBlock(id)}</div></section>
       <section>
         <label class="campo">Nombre del plato<input name="name" maxlength="80" value="${esc(d.name)}" placeholder="Cuanto más pomposo, mejor"></label>
@@ -291,7 +315,7 @@ function photoBlock(id) {
 function voteForm(id) {
   const v = { ...(myVote(id) || {}), ...getDraft('voto-' + id) };
   return `<form id="f-voto" data-team="${id}" class="t-${id}">
-    <header class="cab franja"><p class="curso">${team(id).name}</p><h1>${esc(dishName(id))}</h1><p>${esc(names(members(id)))}</p></header>
+    <header class="cab franja">${heroPhoto(id)}<p class="curso">${team(id).name}</p><h1>${esc(dishName(id))}</h1><p>${esc(names(members(id)))}</p></header>
     <div class="tunota"><p id="l-nota">Tu nota</p>
       <div class="estrellas" id="estrellas" role="slider" tabindex="0" aria-labelledby="l-nota" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${(v.score || 0) / 2}" aria-valuetext="${v.score ? num(v.score / 2) + ' estrellas' : 'Sin nota'}">${starRow(v.score || 0)}</div>
       <input type="hidden" name="score" value="${v.score || ''}"><p class="lectura" id="lectura">${starText(v.score)}</p></div>
