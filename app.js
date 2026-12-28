@@ -2,6 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lines = v => String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
 const num = (n, d = 1) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -19,6 +20,13 @@ const PUBLIC = [
 ];
 const DANGER = ['Ninguno', 'Alguna quemadura', 'Extintor a mano', 'Vecinos avisados', 'Bomberos en la puerta'];
 const HARD = ['Abrir una bolsa', 'Seguir la receta', 'Con delantal', 'Hubo lágrimas', 'Nivel concurso de la tele'];
+
+const NOTES = ['Que venga un inspector', 'He sobrevivido', 'Con mucha agua', 'Casi, casi', 'Aprobado raspado', 'Se deja comer', 'Bien rico', 'Muy rico', 'Una barbaridad', 'Me caso con el chef'];
+// Cinco estrellas con medias equivalen a la nota del 1 al 10 que guarda la base de datos.
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></svg>';
+const starRow = n => `<span class="capa">${STAR.repeat(5)}</span><span class="capa llena" style="clip-path:inset(0 ${100 - n * 10}% 0 0)">${STAR.repeat(5)}</span>`;
+const stars = n => `<span class="estrellitas" role="img" aria-label="${num(n / 2)} de 5 estrellas">${starRow(n)}</span>`;
+const starText = n => n ? `<b>${num(n / 2, n % 2)}</b> ${n === 2 ? 'estrella' : 'estrellas'}, un ${n} de 10<small>${NOTES[n - 1]}</small>` : 'Toca o desliza<small>También valen las medias</small>';
 
 let S = null;         // estado que devuelve el servidor
 let results = null;   // resultados ya publicados
@@ -58,7 +66,7 @@ async function run(fn, ok) {
     if (e.message === 'SESION') { API.setToken(null); S = null; await start(); toast('Vuelve a entrar con tu PIN', true); }
     else toast(e.message, true);
     return false;
-  } finally { busy = false; document.body.classList.remove('busy'); }
+  } finally { busy = false; document.body.classList.remove('busy'); document.querySelectorAll('.cargando').forEach(b => b.classList.remove('cargando')); }
 }
 
 // ───────────── Navegación ─────────────
@@ -135,8 +143,9 @@ const meter = (n, labels) => n ? `<span class="meter" aria-hidden="true">${[1, 2
 
 function shell(inner) {
   const r = route().page, pend = S.status === 'votacion' ? votable().filter(t => !myVote(t.id)).length : 0;
-  const tab = (h, label, on, n) => `<a href="#${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${label}${n ? `<em>${n}</em>` : ''}</a>`;
-  document.body.className = '';
+  const tab = (h, label, on, n) => `<a href="#${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on ? '<i class="ficha"></i>' : ''}${label}${n ? `<em>${n}</em>` : ''}</a>`;
+  const old = $('nav .ficha'), from = old && old.getBoundingClientRect();
+  document.body.className = busy ? 'busy' : '';
   app.innerHTML = `${API.demo ? '<p class="demo">Modo demo: lo que hagas no lo ven los demás</p>' : ''}
     <main class="pagina">${inner}</main>
     <nav aria-label="Principal">
@@ -146,6 +155,12 @@ function shell(inner) {
       ${tab('premios', 'Premios', r === 'premios')}
       ${me().is_admin ? tab('jefe', 'Jefe', r === 'jefe') : ''}
     </nav>`;
+  // La ficha amarilla se desliza desde la pestaña anterior.
+  const now = $('nav .ficha');
+  if (from && now && !calm()) {
+    const to = now.getBoundingClientRect();
+    if (Math.abs(from.left - to.left) > 1) now.animate([{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3, 1.35, .5, 1)' });
+  }
 }
 
 const pages = {
@@ -225,7 +240,7 @@ const pages = {
     return `<header class="cab"><h1>Votar</h1><p>Dos platos y tres premios. El tuyo no cuenta.</p></header>
       <div class="lista">${votable().map(t => {
         const v = myVote(t.id);
-        return `<a class="fila t-${t.id}" href="#votar/${t.id}"><span><small>${t.name}</small><strong>${esc(dishName(t.id))}</strong></span><b class="${v ? 'nota' : 'falta'}">${v ? v.score : 'Votar'}</b></a>`;
+        return `<a class="fila t-${t.id}" href="#votar/${t.id}"><span><small>${t.name}</small><strong>${esc(dishName(t.id))}</strong></span><b class="${v ? 'nota' : 'falta'}">${v ? stars(v.score) : 'Votar'}</b></a>`;
       }).join('')}</div>
       <section><h2>Premios del público</h2><p>Toca uno en cada premio. Se guarda solo.</p>
       ${PUBLIC.map(a => `<fieldset class="publico"><legend>${a.name}</legend>${votable().map(t => {
@@ -243,7 +258,7 @@ const pages = {
     return `<header class="cab"><h1>Premios</h1><p>Epic Cena 2026</p></header>
       <ol class="podio">${R.ranking.map(r => `<li class="t-${r.id}"><b>${r.place}</b><span><strong>${esc(dishName(r.id))}</strong><small>${esc(names(members(r.id)))}</small></span><em>${r.n ? num(r.avg) : '–'}</em></li>`).join('')}</ol>
       <section><h2>Palmarés</h2><div class="palmares">${R.awards.map(a => `<div><span aria-hidden="true">${a.emoji}</span><p><small>${a.title}</small><strong>${esc(names(a.winners))}</strong>${esc(a.detail)}</p></div>`).join('')}</div></section>
-      ${R.ranking.map(r => `<section class="t-${r.id}"><h2>Sobre ${esc(dishName(r.id))}</h2>${r.votes.map(v => `<div class="opinion"><p class="bien">${esc(v.positive)}</p><p class="mal">${esc(v.negative)}</p><small>${v.author ? esc(v.author) : 'Anónimo'}, ${v.score} de 10</small></div>`).join('') || '<p>Nadie dijo nada.</p>'}</section>`).join('')}`;
+      ${R.ranking.map(r => `<section class="t-${r.id}"><h2>Sobre ${esc(dishName(r.id))}</h2>${r.votes.map(v => `<div class="opinion"><p class="bien">${esc(v.positive)}</p><p class="mal">${esc(v.negative)}</p><small>${stars(v.score)} ${v.author ? esc(v.author) : 'Anónimo'}</small></div>`).join('') || '<p>Nadie dijo nada.</p>'}</section>`).join('')}`;
   },
 
   jefe() {
@@ -277,7 +292,9 @@ function voteForm(id) {
   const v = { ...(myVote(id) || {}), ...getDraft('voto-' + id) };
   return `<form id="f-voto" data-team="${id}" class="t-${id}">
     <header class="cab franja"><p class="curso">${team(id).name}</p><h1>${esc(dishName(id))}</h1><p>${esc(names(members(id)))}</p></header>
-    <fieldset><legend>Tu nota</legend><div class="notas">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<label><input type="radio" name="score" value="${n}" ${v.score === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
+    <div class="tunota"><p id="l-nota">Tu nota</p>
+      <div class="estrellas" id="estrellas" role="slider" tabindex="0" aria-labelledby="l-nota" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${(v.score || 0) / 2}" aria-valuetext="${v.score ? num(v.score / 2) + ' estrellas' : 'Sin nota'}">${starRow(v.score || 0)}</div>
+      <input type="hidden" name="score" value="${v.score || ''}"><p class="lectura" id="lectura">${starText(v.score)}</p></div>
     <fieldset><legend>Veredicto rápido</legend><div class="veredictos">${VERDICTS.map(x => `<label><input type="radio" name="verdict" value="${x.id}" ${v.verdict === x.id ? 'checked' : ''}><span><i aria-hidden="true">${x.emoji}</i><strong>${x.name}</strong><small>${x.hint}</small></span></label>`).join('')}</div></fieldset>
     <label class="campo">Lo mejor<textarea name="positive" rows="2" maxlength="140" placeholder="Algo bueno tendrá">${esc(v.positive)}</textarea></label>
     <label class="campo">Lo peor<textarea name="negative" rows="2" maxlength="140" placeholder="Sin piedad, pero con cariño">${esc(v.negative)}</textarea></label>
@@ -293,7 +310,7 @@ function render() {
   if (r.page === 'gala' && me().is_admin) { Gala.open(); return; }
   Gala.close();
   shell((Object.hasOwn(pages, r.page) ? pages[r.page] : pages.carta)(r.arg));
-  if (lastHash !== location.hash) window.scrollTo(0, 0);
+  if (lastHash !== location.hash) { window.scrollTo(0, 0); $('.pagina').classList.add('llega'); }
   lastHash = location.hash;
 }
 const paintPhotos = id => { const b = $('#fotos'); if (b) b.innerHTML = photoBlock(id); };
@@ -377,6 +394,8 @@ const actions = {
     const f = S.photos.find(x => x.id === b.dataset.id);
     await API.call('like_photo', { p_photo: f.id, p_on: !f.liked });
     await refresh(); paintPhotos(f.team_id);
+    const h = $(`.cora[data-id="${f.id}"]`);
+    if (h && !f.liked && !calm()) h.animate([{ scale: 1 }, { scale: 1.55, rotate: '-10deg' }, { scale: .9 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
   }),
   delphoto: b => {
     const f = S.photos.find(x => x.id === b.dataset.id);
@@ -400,6 +419,52 @@ const actions = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (b && actions[b.dataset.do]) actions[b.dataset.do](b);
+});
+
+// ───────────── Estrellas: tocar, deslizar o flechas del teclado ─────────────
+let drag = null;
+const starScore = () => Number($('[name=score]').value) || 0;
+function showStars(n) {
+  const el = $('#estrellas');
+  if (Number(el.dataset.n || starScore()) !== n) {
+    const st = $('.llena', el).children[Math.ceil(n / 2) - 1];
+    if (st && !calm()) st.animate([{ scale: 1 }, { scale: 1.3, rotate: '-8deg' }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
+    if (n && navigator.vibrate) navigator.vibrate(8);
+  }
+  el.dataset.n = n;
+  $('.llena', el).style.clipPath = `inset(-20% ${n >= 10 ? -5 : 100 - n * 10}% -20% -5%)`;
+  el.setAttribute('aria-valuenow', n / 2);
+  el.setAttribute('aria-valuetext', n ? num(n / 2) + ' estrellas' : 'Sin nota');
+  $('#lectura').innerHTML = starText(n);
+}
+function commitStars(n) {
+  showStars(n);
+  const i = $('[name=score]');
+  i.value = n || ''; if (n) i.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const starAt = e => { const q = $('#estrellas').getBoundingClientRect(); return Math.max(1, Math.min(10, Math.ceil((e.clientX - q.left) / q.width * 10))); };
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('#estrellas');
+  if (!el || e.button) return;
+  drag = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('tocando'); showStars(starAt(e));
+});
+document.addEventListener('pointermove', e => { if (drag === e.pointerId && $('#estrellas')) showStars(starAt(e)); });
+document.addEventListener('pointerup', e => {
+  if (drag !== e.pointerId) return;
+  drag = null;
+  if ($('#estrellas')) { $('#estrellas').classList.remove('tocando'); commitStars(starAt(e)); }
+});
+// Si el gesto era para bajar por la página, la nota vuelve a como estaba.
+document.addEventListener('pointercancel', e => {
+  if (drag !== e.pointerId) return;
+  drag = null;
+  if ($('#estrellas')) { $('#estrellas').classList.remove('tocando'); showStars(starScore()); }
+});
+document.addEventListener('keydown', e => {
+  if (!e.target.closest('#estrellas')) return;
+  const n = starScore(), to = { ArrowRight: n + 1, ArrowUp: n + 1, ArrowLeft: n - 1, ArrowDown: n - 1, Home: 1, End: 10 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault(); commitStars(Math.max(1, Math.min(10, to)));
 });
 
 const formKey = f => f.id === 'f-plato' ? 'plato' : f.id === 'f-voto' ? 'voto-' + f.dataset.team : null;
@@ -436,6 +501,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
+  if (!busy && e.submitter) { e.submitter.classList.add('cargando'); setTimeout(() => { if (!busy) e.submitter.classList.remove('cargando'); }); }
   if (f.id === 'pin') {
     run(async () => {
       const r = await API.open('login', { p_player: chosen, p_pin: $('#pinbox').value });
