@@ -1,4 +1,4 @@
-/* global API, S, TEAMS, VERDICTS, compute, esc, names, members, cover, dishName, photoImg, num, run, refresh, go, toast, app */
+/* global API, S, TEAMS, VERDICTS, compute, esc, names, members, dishName, photoImg, plate, num, run, refresh, go, toast, app */
 // Presentación para la tele. Clic, espacio o flecha derecha avanzan; flecha izquierda vuelve; F pantalla completa.
 const Gala = (() => {
   let el = null, slides = [], pos = 0, step = 0, idle, raf, loading = false;
@@ -8,8 +8,7 @@ const Gala = (() => {
     const out = [];
     out.push({ html: () => '<div class="slide portada"><h1>Epic<br>Cena</h1><p>Gala de premios 2026</p></div>' });
     out.push({ html: () => `<div class="slide"><h1>Lo que hemos cenado</h1><div class="menu">${TEAMS.map(t => {
-      const c = cover(t.id);
-      return `<div class="envoltorio t-${t.id}"><span class="curso">${t.name}</span><span class="ventana">${c ? photoImg(c) : ''}</span><strong>${esc(dishName(t.id))}</strong><span class="equipo">${esc(names(members(t.id)))}</span></div>`;
+      return `<div class="envoltorio t-${t.id}"><span class="curso">${t.name}</span>${plate(t.id)}<strong>${esc(dishName(t.id))}</strong><span class="equipo">${esc(names(members(t.id)))}</span></div>`;
     }).join('')}</div></div>` });
     const s = R.stats, cifras = [[s.votes, 'votos'], [num(s.avg), 'nota media de la noche'], [s.tens, 'dieces'], [s.fails, 'suspensos'], [s.photos, 'fotos'], [s.anon, 'críticas en anónimo']];
     out.push({ html: () => `<div class="slide"><h1>La noche en números</h1><div class="cifras">${cifras.map(([n, l]) => `<p><b>${n}</b><span>${l}</span></p>`).join('')}</div></div>` });

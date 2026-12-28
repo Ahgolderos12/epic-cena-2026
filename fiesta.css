@@ -1,0 +1,100 @@
+/* Tema de fiesta: mesa de noche, guirnalda de luces y papel de polvorón. Va encima de styles.css. */
+:root { --papel: #241030; --tinta: #FFF6FB; --suave: #D3BEDD; --linea: rgb(255 255 255 / .16); --claro: #4A2A5A; --oro: #FFC53D; --panel: #371B45;
+  --estrellas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='%23fff'%3E%3Cpath d='M16 7l2.2 6.800L25 16l-6.8 2.200L16 25l-2.2-6.800L7 16l6.8-2.200z'/%3E%3Cpath d='M48 41l1.5 5.500L55 48l-5.5 1.500L48 55l-1.5-5.500L41 48l5.5-1.500z'/%3E%3C/svg%3E"); }
+.t-entrante { --c: #0B8259; --claro: #1D4A45; --canto: #055038; }
+.t-segundo { --c: #D3213D; --claro: #5F2040; --canto: #850F23; }
+.t-postre { --c: #FFC53D; --claro: #5C4237; --canto: #C98B00; }
+html { background: var(--papel); }
+body, body.noche { min-height: 100vh; background: radial-gradient(90% 32rem at 50% 0, #5A2A6B 0, transparent 100%) no-repeat, var(--papel); }
+
+/* Guirnalda */
+.guirnalda { position: relative; height: 62px; overflow: visible; pointer-events: none; }
+.guirnalda svg { position: absolute; inset: 0 0 auto; width: 100%; height: 40px; overflow: visible; }
+.guirnalda path { fill: none; stroke: #12061A; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.guirnalda i { position: absolute; width: 15px; height: 21px; margin-left: -7.5px; border-radius: 45% 45% 50% 50% / 35% 35% 65% 65%; background: #533A60; transform-origin: 50% 0; }
+.guirnalda i::before { content: ''; position: absolute; left: 4px; top: -4px; width: 7px; height: 6px; border-radius: 2px; background: #12061A; }
+.guirnalda .luz { background: radial-gradient(circle at 50% 60%, #fff 0, var(--luz) 60%); box-shadow: 0 2px 20px 5px color-mix(in srgb, var(--luz) 60%, transparent); animation: parpadea 3.4s var(--d) ease-in-out infinite; }
+.guirnalda .t-entrante { --luz: #3BE3A0; } .guirnalda .t-segundo { --luz: #FF5470; } .guirnalda .t-postre { --luz: #FFC53D; }
+@keyframes parpadea { 50% { filter: brightness(.72); } }
+
+/* Entrada: cada invitado es un polvorón */
+.login { padding-top: 1.3rem; }
+.logo { text-shadow: 0 5px 0 #A85A00; }
+.quien div { gap: .35rem; filter: drop-shadow(0 4px 0 rgb(0 0 0 / .35)); }
+.quien button, .quien button:active, .quien button:not(:active):hover { box-shadow: none; }
+.quien button { min-height: 4rem; padding: 0; border-radius: 0; font-size: .95rem; background: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / .3) 50%, transparent 60%), linear-gradient(90deg, rgb(0 0 0 / .28) 13%, transparent 15% 85%, rgb(0 0 0 / .28) 87%), var(--c);
+  clip-path: polygon(0 8%, 5% 16%, 12% 34%, 15% 4%, 85% 4%, 88% 34%, 95% 16%, 100% 8%, 97% 36%, 100% 50%, 97% 64%, 100% 92%, 95% 84%, 88% 66%, 85% 96%, 15% 96%, 12% 66%, 5% 84%, 0 92%, 3% 64%, 0 50%, 3% 36%); }
+
+/* Páginas */
+.cab h1 { color: var(--oro); }
+.cab { padding-top: .7rem; }
+.pagina section, .pagina form > fieldset, .tunota { margin-top: 1.2rem; padding: 1.2rem 1.1rem; border-radius: 22px; background: var(--panel); }
+.pagina section > :first-child { margin-top: 0; }
+.franja { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 12rem; padding-top: 2.2rem; padding-bottom: 2.4rem; background: var(--estrellas) center/64px, var(--c); background-blend-mode: soft-light; }
+.franja:has(.fondo) { min-height: 21rem; }
+.franja .fondo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.franja:has(.fondo)::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 12%, color-mix(in srgb, var(--c) 88%, transparent) 62%, var(--c)); }
+.franja h1 { color: inherit; }
+.franja .curso { align-self: flex-start; padding: .15rem .7rem; border-radius: 7px; background: var(--sobre); color: var(--c); }
+.t-postre .franja .curso { color: var(--oro); }
+
+/* La carta: el plato servido sobre su papel */
+.carta { gap: 1.3rem; }
+.envoltorio { padding-top: 1.1rem; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .2) 47%, transparent 58%), linear-gradient(90deg, rgb(0 0 0 / .22), transparent 9% 91%, rgb(0 0 0 / .22)), var(--c); }
+.envoltorio::before { content: ''; position: absolute; inset: 0; background: var(--estrellas); opacity: .13; }
+.envoltorio > * { position: relative; }
+.envoltorio .curso { padding: .1rem .8rem; border-radius: 7px; background: var(--sobre); color: var(--c); }
+.t-postre.envoltorio .curso { color: var(--oro); }
+.mesa { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; margin: .7rem 0 .6rem; }
+.ventana { width: 66%; aspect-ratio: 1; margin: 0; border: .7rem solid #fff; outline: 2px solid #E4D8E8; outline-offset: -.7rem; box-shadow: 0 10px 22px rgb(0 0 0 / .38); background: #F4ECF6; }
+.vacio { color: #5B4566; font-size: .95rem; }
+.cubierto { flex: none; width: 9%; overflow: visible; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .3)); }
+.cubierto .hoja { fill: #fff; }
+
+/* Botones, campos y opciones */
+.btn, .accion .btn { background: var(--oro); color: #2B1036; --canto: #B87A00; border-radius: 16px; }
+.btn.claro { background: #5B3A6B; color: #fff; --canto: #1A0A24; }
+.btn.cargando::after { border-color: #2B1036; border-right-color: transparent; }
+#pin .btn { --canto: inherit; }
+.campo input:not([type=range]), .campo textarea { background: #241030; border-color: #80628F; border-radius: 14px; }
+.campo ::placeholder { color: #A98FB6; }
+input[type=range], .interruptor input { accent-color: var(--oro); }
+.escala span, .veredictos span { background: #4A2A5A; border-color: #6B4A7B; box-shadow: 0 4px 0 #1A0A24; border-radius: 16px; }
+.publico span { border-radius: 14px; box-shadow: 0 4px 0 #1A0A24; }
+.veredictos span { justify-items: center; text-align: center; }
+.veredictos i { font-size: 2.7rem; }
+.subir { border-color: var(--oro); border-radius: 16px; }
+.abrir { border-radius: 16px; }
+.cora.on { color: #FF6B84; }
+.meter i { background: #1F0C29; }
+.t-entrante .meter i.on { background: #3BE3A0; } .t-segundo .meter i.on { background: #FF5470; } .t-postre .meter i.on { background: var(--oro); }
+.bien::before { color: #3BE3A0; } .mal::before { color: #FF7C90; }
+.capa svg { fill: #5B3A6B; stroke: #5B3A6B; }
+.llena svg { fill: var(--oro); stroke: #FFE08F; }
+.estrellas .llena { filter: drop-shadow(0 0 9px rgb(255 197 61 / .5)); }
+.fila { border-radius: 18px; }
+.fila .estrellitas, .falta { background: #2B1036; color: #fff; }
+.podio li { border-radius: 18px; }
+.fases li.on { background: var(--oro); color: #2B1036; }
+:focus-visible, label > input[type=radio]:focus-visible + span { outline-color: #fff; }
+
+/* Menú flotante */
+nav { inset: auto .7rem calc(.7rem + env(safe-area-inset-bottom)); max-width: 34rem; margin: auto; padding: .35rem; border-radius: 22px; background: #12061A; box-shadow: 0 8px 26px rgb(0 0 0 / .5); }
+nav a { display: grid; justify-items: center; gap: .1rem; padding: .45rem .1rem; font-size: .78rem; }
+nav a.on { color: #2B1036; }
+.ico { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ficha { border-radius: 17px; }
+.guardar { bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
+#toast { bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
+
+/* Gala */
+#gala .menu .ventana { width: 58%; border-width: calc(.8 * var(--u)); outline: 0; }
+#gala .slide:not(.t-entrante, .t-segundo, .t-postre) { background: radial-gradient(circle at 50% 35%, #5A2A6B, #241030 70%); }
+#gala .btn { color: #2B1036; }
+
+/* La leyenda dentro del panel, no montada sobre su borde */
+.pagina form > fieldset > legend { float: left; width: 100%; }
+.pagina form > fieldset > legend + * { clear: both; }
+.fotos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (min-width: 560px) { .fotos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.franja:has(.fondo)::after { background: linear-gradient(transparent 30%, color-mix(in srgb, var(--c) 80%, transparent) 60%, var(--c) 82%); }
